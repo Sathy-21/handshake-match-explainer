@@ -1,15 +1,19 @@
 import { FileText, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { Job } from '../lib/types.js';
+import { NoteComposer } from './NoteComposer.js';
 
 interface Props {
   job: Job;
+  /** Set when there's something about the match worth telling the recruiter. */
+  draft: string | null;
   note: string | null;
+  onNote: (text: string | null) => void;
   onClose: () => void;
   onSubmit: () => void;
 }
 
-export function ApplyDialog({ job, note, onClose, onSubmit }: Props) {
+export function ApplyDialog({ job, draft, note, onNote, onClose, onSubmit }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
@@ -25,10 +29,11 @@ export function ApplyDialog({ job, note, onClose, onSubmit }: Props) {
       <p>{job.title}</p>
       <h3>Resume</h3>
       <div className="file"><FileText size={20} strokeWidth={1.6} aria-hidden /> Maya_Okafor_Resume.pdf</div>
-      {note && (
+      {draft && (
         <>
-          <h3>Your note</h3>
-          <blockquote>{note}</blockquote>
+          <h3>Optional note</h3>
+          {!note && <p className="dialog-hint">You may show up as not matching. A short note can explain why.</p>}
+          <NoteComposer draft={draft} note={note} onNote={onNote} quiet />
         </>
       )}
       <div className="dialog-actions">

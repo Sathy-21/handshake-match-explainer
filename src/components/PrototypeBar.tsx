@@ -36,6 +36,7 @@ export function PrototypeBar({ view, onView, preview, onPreview, onReset }: Prop
             <option value="error">Error</option>
           </select>
         </label>
+        <a href="https://github.com/Sathy-21/handshake-match-explainer">Code</a>
         <button className="proto-reset" onClick={onReset}>
           <RotateCcw size={14} aria-hidden /> <span>Reset</span>
         </button>

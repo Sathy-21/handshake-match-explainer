@@ -8,7 +8,7 @@ import { TopBar } from './components/TopBar.js';
 import { jobs } from './data/jobs.js';
 import { maya } from './data/profile.js';
 import { formatMonth } from './lib/dates.js';
-import type { Profile, YearMonth } from './lib/types.js';
+import type { MatchResult, Profile, YearMonth } from './lib/types.js';
 import { useMatches } from './useMatches.js';
 
 export function App() {
@@ -24,9 +24,12 @@ export function App() {
   const [toast, setToast] = useState('');
   const matches = useMatches(profile);
   const detail = useRef<HTMLElement>(null);
+  /** The saved date and how many jobs matched before it, until the recheck comes back. */
+  const saving = useRef<{ date: YearMonth; matched: number } | null>(null);
 
   const job = jobs.find((j) => j.id === jobId)!;
   const status = preview === 'live' ? matches.status : preview;
+  const draft = matches.results[jobId]?.explanations.find((e) => e.draftNote)?.draftNote ?? null;
 
   useEffect(() => {
     if (!toast) return;
@@ -40,19 +43,33 @@ export function App() {
     else detail.current?.scrollTo({ top: 0 });
   }, [view, jobId]);
 
-  function saveGraduation(graduates: YearMonth) {
-    const waiting = Object.values(matches.results).filter((r) =>
-      r.explanations.some((e) => e.kind === 'graduation'),
-    ).length;
-    setProfile({ ...profile, primary: { ...profile.primary, graduates } });
-    setToast(`${formatMonth(graduates)} saved to your primary education. ${waiting} jobs rechecked.`);
+  function saveGraduation(date: YearMonth) {
+    saving.current = { date, matched: countMatches(matches.results) };
+    setProfile({ ...profile, primary: { ...profile.primary, graduates: date } });
+    // Notes quote the old date.
+    setNotes({});
   }
+
+  // Report the outcome only once there is one.
+  useEffect(() => {
+    if (!saving.current) return;
+    const { date, matched } = saving.current;
+    saving.current = null;
+    const gained = countMatches(matches.results) - matched;
+    setToast(
+      gained > 0
+        ? `${formatMonth(date)} saved. You now match ${gained} more job${gained === 1 ? '' : 's'}.`
+        : `${formatMonth(date)} saved. Your matches are up to date.`,
+    );
+    document.getElementById('match-summary')?.focus({ preventScroll: true });
+  }, [matches.results]);
 
   function setNote(text: string | null) {
     setNotes(({ [jobId]: _, ...rest }) => (text === null ? rest : { ...rest, [jobId]: text }));
   }
 
   function reset() {
+    saving.current = null;
     setProfile(maya);
     setJobId(jobs[0].id);
     setView('new');
@@ -117,7 +134,9 @@ export function App() {
       {applying && (
         <ApplyDialog
           job={job}
-          note={view === 'new' ? (notes[jobId] ?? null) : null}
+          draft={view === 'new' ? draft : null}
+          note={notes[jobId] ?? null}
+          onNote={setNote}
           onClose={() => setApplying(false)}
           onSubmit={() => {
             setApplied([...applied, jobId]);
@@ -131,4 +150,8 @@ export function App() {
       </div>
     </div>
   );
+}
+
+function countMatches(results: Record<string, MatchResult>): number {
+  return Object.values(results).filter((r) => r.total > 0 && r.matched === r.total).length;
 }

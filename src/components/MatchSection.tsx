@@ -1,12 +1,16 @@
 import { RefreshCw } from 'lucide-react';
-import type { MatchResult, Verdict, YearMonth } from '../lib/types.js';
+import { useState } from 'react';
+import { formatMonth } from '../lib/dates.js';
+import type { MatchResult, Profile, Verdict, YearMonth } from '../lib/types.js';
 import type { MatchStatus } from '../useMatches.js';
 import { ExplanationCard } from './ExplanationCard.js';
+import { GraduationForm } from './GraduationForm.js';
 import { VerdictIcon } from './VerdictIcon.js';
 
 interface Props {
   status: MatchStatus;
   result: MatchResult | undefined;
+  profile: Profile;
   note: string | null;
   applied: boolean;
   onRetry: () => void;
@@ -19,6 +23,7 @@ const SPOKEN: Record<Verdict, string> = {
   match: 'Matched',
   missing: 'Not checked',
   covered: 'Included in the posting',
+  excluded: 'Ruled out in the posting',
   close: 'Just outside',
   miss: 'Not matched',
 };
@@ -41,7 +46,7 @@ export function MatchSection({ status, result, onRetry, ...rest }: Props) {
   );
 }
 
-function Results({ result, ...rest }: { result: MatchResult } & Omit<Props, 'status' | 'result' | 'onRetry'>) {
+function Results({ result, profile, ...rest }: { result: MatchResult } & Omit<Props, 'status' | 'result' | 'onRetry'>) {
   if (result.total === 0) {
     return (
       <p className="match-summary">
@@ -51,7 +56,7 @@ function Results({ result, ...rest }: { result: MatchResult } & Omit<Props, 'sta
   }
   return (
     <>
-      <p className="match-summary" role="status">{result.summary}</p>
+      <p className="match-summary" id="match-summary" tabIndex={-1}>{result.summary}</p>
       <ul className="chips">
         {result.explanations.map((e) => (
           <li key={e.qualificationId} className="chip" data-verdict={e.verdict}>
@@ -66,7 +71,36 @@ function Results({ result, ...rest }: { result: MatchResult } & Omit<Props, 'sta
         .map((e) => (
           <ExplanationCard key={`${e.qualificationId}-${e.verdict}`} explanation={e} {...rest} />
         ))}
+      <Basis profile={profile} onSaveGraduation={rest.onSaveGraduation} />
     </>
+  );
+}
+
+/** Shows exactly what was compared, so a wrong or missing detail is easy to spot. */
+function Basis({ profile, onSaveGraduation }: Pick<Props, 'profile' | 'onSaveGraduation'>) {
+  const [editing, setEditing] = useState(false);
+  const { major, gpa, graduates } = profile.primary;
+  return (
+    <div className="basis">
+      <p>
+        Checked against your primary education: {major}, {gpa} GPA,{' '}
+        {graduates ? `graduating ${formatMonth(graduates)}` : 'no graduation date'}.{' '}
+        {graduates && !editing && (
+          <button className="link" onClick={() => setEditing(true)}>Change date</button>
+        )}
+      </p>
+      {editing && (
+        <GraduationForm
+          current={graduates}
+          suggestion={null}
+          onCancel={() => setEditing(false)}
+          onSave={(value) => {
+            setEditing(false);
+            onSaveGraduation(value);
+          }}
+        />
+      )}
+    </div>
   );
 }
 

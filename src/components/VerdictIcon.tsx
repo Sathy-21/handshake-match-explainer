@@ -1,10 +1,11 @@
-import { Ban, CircleCheck, CircleDashed, CircleDot, ScanText } from 'lucide-react';
+import { Ban, CircleCheck, CircleDashed, CircleDot, FileCheck, FileWarning } from 'lucide-react';
 import type { Verdict } from '../lib/types.js';
 
 const icons = {
   match: CircleCheck,
   missing: CircleDashed,
-  covered: ScanText,
+  covered: FileCheck,
+  excluded: FileWarning,
   close: CircleDot,
   miss: Ban,
 } satisfies Record<Verdict, typeof Ban>;

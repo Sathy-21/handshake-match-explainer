@@ -1,5 +1,5 @@
 import { formatMonth, formatSpan, monthsBetween } from './dates.js';
-import { findGraduationWindow, findMajorSentence, windowIncludes } from './evidence.js';
+import { findMajorSentence, readGraduation, windowIncludes } from './evidence.js';
 import type { Chip, Explanation, Job, MatchResult, Profile, Qualification, Verdict } from './types.js';
 
 /** How far outside a filter still counts as "just outside". */
@@ -70,18 +70,30 @@ function explainGraduation(profile: Profile, job: Job, q: Of<'graduation'>): Exp
         : null,
     };
   }
-  if (matched) return result;
 
   const yours = formatMonth(graduates);
-  const gap = monthsBetween(q.latest, graduates);
-  const window = findGraduationWindow(job.description);
+  const { window, unread } = readGraduation(job.description);
+  const included = window !== null && windowIncludes(window, graduates);
   const facts = [
     { label: 'You graduate', value: yours },
     { label: 'Employer’s filter', value: `By ${formatMonth(q.latest)}` },
     ...(window ? [{ label: 'The posting says', value: window.text }] : []),
   ];
 
-  if (window && windowIncludes(window, graduates)) {
+  if (matched) {
+    if (!window || included) return result;
+    return {
+      ...result,
+      verdict: 'excluded',
+      title: 'The filter includes you, but the posting doesn’t',
+      detail: 'You show as a match, but the description asks for a different date. Read it before you apply.',
+      facts,
+      evidence: window.sentence,
+    };
+  }
+
+  const gap = monthsBetween(q.latest, graduates);
+  if (window && included) {
     return {
       ...result,
       verdict: 'covered',
@@ -92,26 +104,27 @@ function explainGraduation(profile: Profile, job: Job, q: Of<'graduation'>): Exp
       draftNote: `Hi! I graduate in ${yours}. Your posting says ${window.text.replace(/^By/, 'by')}, so I think I fit. The filter is set to ${formatMonth(q.latest)}, so I may show up as not matching.`,
     };
   }
-  if (!window && gap <= CLOSE_MONTHS) {
-    return {
-      ...result,
-      verdict: 'close',
-      title: `You’re ${formatSpan(gap)} past the cutoff`,
-      detail: 'The description doesn’t say how firm this date is. You can still apply and ask.',
-      facts,
-      draftNote: `Hi! I graduate in ${yours}, ${formatSpan(gap)} after your ${formatMonth(q.latest)} cutoff. Is there any flexibility on the date?`,
-    };
-  }
+
+  const close = !window && gap <= CLOSE_MONTHS;
   return {
     ...result,
-    verdict: 'miss',
-    title: `You graduate ${formatSpan(gap)} after the cutoff`,
-    detail: window
-      ? 'The description gives the same date, so this one looks firm. You can still apply.'
-      : 'You can still apply, but this is a real gap.',
+    verdict: close ? 'close' : 'miss',
+    title: close ? `You’re ${formatSpan(gap)} past the cutoff` : `You graduate ${formatSpan(gap)} after the cutoff`,
+    detail: describeGap(close, window !== null, unread !== null),
     facts,
-    evidence: window?.sentence ?? null,
+    evidence: window?.sentence ?? unread,
+    draftNote: close
+      ? `Hi! I graduate in ${yours}, ${formatSpan(gap)} after your ${formatMonth(q.latest)} cutoff. Is there any flexibility on the date?`
+      : null,
   };
+}
+
+function describeGap(close: boolean, readable: boolean, unread: boolean): string {
+  if (readable) return 'The description rules out your date too, so this one looks firm. You can still apply.';
+  if (unread) return 'The description also mentions graduation dates. Read that line before you decide.';
+  return close
+    ? 'The description doesn’t mention a graduation date. You can still apply and ask.'
+    : 'You can still apply, but this is a real gap.';
 }
 
 function explainMajor(profile: Profile, job: Job, q: Of<'major'>): Explanation {
@@ -232,6 +245,7 @@ export function listOr(items: string[]): string {
 const OTHER: Record<Exclude<Verdict, 'match'>, string> = {
   missing: 'wasn’t checked',
   covered: 'looks fine once you read the posting',
+  excluded: 'needs a closer look',
   close: 'is just outside',
   miss: 'doesn’t match',
 };

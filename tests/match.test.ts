@@ -58,6 +58,23 @@ describe('once the graduation date is known', () => {
     expect(verdicts(withDate('2028-07'), 'lumenfold-swe')).toEqual(['match', 'miss']);
   });
 
+  it('warns when the filter accepts a date the posting rules out', () => {
+    const [, graduation] = explainMatch(withDate('2026-12'), job('lumenfold-swe')).explanations;
+    expect(graduation.verdict).toBe('excluded');
+    expect(graduation.today[0].matched).toBe(true);
+    expect(graduation.draftNote).toBeNull();
+  });
+
+  it('points to a line it couldn’t read instead of guessing', () => {
+    const vague = {
+      ...job('halden-platform'),
+      description: [{ type: 'paragraph' as const, text: 'You must be graduating in 2028.' }],
+    };
+    const [, graduation] = explainMatch(profile, vague).explanations;
+    expect(graduation).toMatchObject({ verdict: 'close', evidence: 'You must be graduating in 2028.' });
+    expect(graduation.detail).toMatch(/Read that line/);
+  });
+
   it('counts the cutoff month itself as a match', () => {
     expect(verdicts(withDate('2028-04'), 'lumenfold-swe')).toEqual(['match', 'match']);
   });

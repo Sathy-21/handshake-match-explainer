@@ -1,18 +1,21 @@
 import { useState } from 'react';
-import { MONTHS, formatMonth, ym } from '../lib/dates.js';
+import { MONTHS, formatMonth, parts, ym } from '../lib/dates.js';
 import type { Explanation, YearMonth } from '../lib/types.js';
 
 interface Props {
+  current?: YearMonth | null;
   suggestion: Explanation['suggestion'];
   onSave: (value: YearMonth) => void;
+  onCancel?: () => void;
 }
 
-const YEARS = [2027, 2028, 2029, 2030, 2031];
+const YEARS = [2026, 2027, 2028, 2029, 2030, 2031];
 
-export function GraduationForm({ suggestion, onSave }: Props) {
+export function GraduationForm({ current = null, suggestion, onSave, onCancel }: Props) {
+  const start = current && parts(current);
   const [picking, setPicking] = useState(suggestion === null);
-  const [month, setMonth] = useState('');
-  const [year, setYear] = useState('');
+  const [month, setMonth] = useState(start ? String(start.month) : '');
+  const [year, setYear] = useState(start ? String(start.year) : '');
 
   if (!picking && suggestion) {
     return (
@@ -36,7 +39,12 @@ export function GraduationForm({ suggestion, onSave }: Props) {
     >
       <label>
         Month
-        <select required autoFocus={suggestion !== null} value={month} onChange={(e) => setMonth(e.target.value)}>
+        <select
+          required
+          autoFocus={suggestion !== null || current !== null}
+          value={month}
+          onChange={(e) => setMonth(e.target.value)}
+        >
           <option value="" disabled>Month</option>
           {MONTHS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
         </select>
@@ -49,6 +57,7 @@ export function GraduationForm({ suggestion, onSave }: Props) {
         </select>
       </label>
       <button className="button primary">Save date</button>
+      {onCancel && <button type="button" className="button" onClick={onCancel}>Cancel</button>}
     </form>
   );
 }

@@ -29,7 +29,7 @@ interface Props {
   onWithdraw: () => void;
 }
 
-export function JobDetail({ ref, job, view, status, result, note, applied, saved, ...on }: Props) {
+export function JobDetail({ ref, job, profile, view, status, result, note, applied, saved, ...on }: Props) {
   const [highlight, setHighlight] = useState<string | null>(null);
 
   useEffect(() => {
@@ -82,6 +82,7 @@ export function JobDetail({ ref, job, view, status, result, note, applied, saved
           <MatchSection
             status={status}
             result={result}
+            profile={profile}
             note={note}
             applied={applied}
             onRetry={on.onRetry}

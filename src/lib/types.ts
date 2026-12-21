@@ -55,7 +55,7 @@ export interface Job {
 
 /**
  * Handshake shows two outcomes today: matched or unmatched.
- * These are the five situations hiding behind them.
+ * These are the situations hiding behind them.
  */
 export type Verdict =
   /** The profile meets the employer's filter. */
@@ -64,6 +64,8 @@ export type Verdict =
   | 'missing'
   /** The filter says no, but the posting's own words include this student. */
   | 'covered'
+  /** The reverse: the filter says yes, but the posting's own words don't. */
+  | 'excluded'
   /** Outside the filter by a small margin, and the posting doesn't settle it. */
   | 'close'
   /** A real mismatch. */
@@ -90,7 +92,7 @@ export interface Explanation {
   title: string;
   detail: string;
   facts: Fact[];
-  /** The sentence in the posting that this verdict relies on. */
+  /** The sentence in the posting to read, because the verdict relies on it or couldn't. */
   evidence: string | null;
   /** A value found elsewhere on the profile that would fill the gap. */
   suggestion: { graduates: YearMonth; from: string } | null;

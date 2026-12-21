@@ -15,13 +15,14 @@ interface Props {
 }
 
 /** Most serious first: the card shows one line, so it shows what matters most. */
-const ORDER: Verdict[] = ['miss', 'missing', 'close', 'covered', 'match'];
+const ORDER: Verdict[] = ['miss', 'missing', 'excluded', 'close', 'covered', 'match'];
 
 const LINE: Record<Verdict, string> = {
   miss: 'Doesn’t match a requirement',
   missing: 'Not checked: no graduation date',
   close: 'Just outside a requirement',
   covered: 'The posting includes you',
+  excluded: 'The posting may not include you',
   match: 'You match',
 };
 
